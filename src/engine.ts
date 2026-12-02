@@ -30,6 +30,9 @@ function resolve(table: Table, input: Record<string, unknown>): { found: [Condit
   }
   return { found, ignored };
 }
+// A condition id may be any non-empty string, "__proto__" included. Plain assignment to that key would set the
+// prototype instead of an own property and the value would be lost, so entries are written as own properties.
+function put(o: Record<string, string>, key: string, value: string): void { Object.defineProperty(o, key, { value, enumerable: true, writable: true, configurable: true }); }
 // Raw values -> the ids of the condition entries that contain them. A number may be given as a number or, to keep
 // every digit, as a decimal string; a date as YYYY-MM-DD; null means "no value". Keys that name no condition are skipped.
 export function classify(table: Table, values: Record<string, RawValue | undefined>): Record<string, string> {
@@ -40,7 +43,7 @@ export function classify(table: Table, values: Record<string, RawValue | undefin
     if (value !== null && typeof value !== 'boolean' && typeof value !== 'string') throw new Error(`条件「${c.name}」の値の型が不正です`);
     const id = partitionOf(c, value);
     if (id === null) throw new Error(`条件「${c.name}」の値 ${value === null ? '（値なし）' : String(value)} は、定義された値のどれにも当てはまりません`);
-    picks[c.id] = id;
+    put(picks, c.id, id);
   }
   return picks;
 }
@@ -52,7 +55,7 @@ export function evaluate(table: Table, picks: Record<string, string | undefined>
   for (const [c, value] of found) {
     const byLabel = c.partitions.filter(p => p.label === value), p = c.partitions.find(p => p.id === value) ?? (byLabel.length === 1 ? byLabel[0] : undefined);
     if (!p) throw new Error(byLabel.length > 1 ? `条件「${c.name}」に「${String(value)}」というラベルの値が複数あります。値のIDで指定してください` : `条件「${c.name}」に「${String(value)}」という値はありません`);
-    chosen[c.id] = p.id;
+    put(chosen, c.id, p.id);
   }
   const found2 = inspect(table, chosen), by = new Map(found2.outputs.map(o => [o.outputId, o]));
   const results: ActionResult[] = table.outputs.map(o => {
@@ -60,6 +63,6 @@ export function evaluate(table: Table, picks: Record<string, string | undefined>
     const candidates = (x?.candidates ?? []).map(c => set(c.directive)).filter((v): v is Scalar => v !== null && !(o.kind === 'action' && v !== true));
     return { id: o.id, name: o.name, kind: o.kind, status, executed: status === 'determined' ? true : status === 'none' ? false : null, value: status === 'determined' ? set(x!.directive) : null, candidates, rules: (x?.rules ?? []).map(i => table.rules[i].id) };
   });
-  return { decided: results.every(r => r.status === 'determined' || r.status === 'none'), complete: table.conditions.every(c => chosen[c.id] !== undefined), conflict: results.some(r => r.status === 'conflict'),
+  return { decided: results.every(r => r.status === 'determined' || r.status === 'none'), complete: table.conditions.every(c => Object.hasOwn(chosen, c.id)), conflict: results.some(r => r.status === 'conflict'),
     actions: results, needed: found2.relevant, rules: found2.rules.map(r => ({ id: r.ruleId, number: r.index + 1, always: r.always })), ignored };
 }
