@@ -124,3 +124,15 @@ test('load validates like the editor and does not share state with its input; th
   assert.match(version, /^\d+\.\d+\.\d+$/);
   const empty = emptyTable(); empty.outputs = [{ id: 'o', name: '動作', kind: 'action' }]; assert.deepEqual(evaluate(empty, {}).actions.map(a => a.status), ['none']);
 });
+test('a condition whose id is "__proto__" keeps the value given for it in classify and evaluate (#19)', () => {
+  const t = emptyTable(), entry = (id: string, v: string) => ({ id, label: v, kind: 'values' as const, values: [v] });
+  t.conditions = [{ id: '__proto__', name: '特別', type: 'enum', partitions: [entry('p1', 'あ'), entry('p2', 'い')] }];
+  t.outputs = [{ id: 'o', name: '結果', kind: 'result', type: 'string' }];
+  t.rules = [['r1', 'p1', 'A'], ['r2', 'p2', 'B']].map(([id, p, value]) => ({ id, anyOf: [{ selections: [{ conditionId: '__proto__', partitionIds: [p] }] }], directives: [{ outputId: 'o', state: 'set' as const, value }] }));
+  // JSON.parse makes "__proto__" an own key, as a table read from outside would
+  const picks = classify(t, JSON.parse('{"__proto__":"い"}'));
+  assert.ok(Object.hasOwn(picks, '__proto__')); assert.equal(picks['__proto__'], 'p2'); assert.equal(Object.getPrototypeOf(picks), Object.prototype);
+  let e = evaluate(t, picks); assert.equal(e.complete, true); assert.deepEqual(e.actions.map(a => [a.status, a.value]), [['determined', 'B']]);
+  e = evaluate(t, JSON.parse('{"__proto__":"p1"}')); assert.deepEqual(e.actions.map(a => [a.status, a.value]), [['determined', 'A']]);
+  e = evaluate(t, {}); assert.equal(e.complete, false); assert.equal(e.actions[0].status, 'open'); assert.deepEqual(e.needed, ['__proto__']);
+});

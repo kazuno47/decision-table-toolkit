@@ -48,3 +48,18 @@ test('file operation UI exclusion is serialized and restored even after failure'
   await assert.rejects(vm.runInContext('fileTask(async()=>{})', context), /処理中/);
   vm.runInContext('releaseFile()', context); await assert.rejects(operation, /failure/); assert.equal(main.inert, false);
 });
+test('the editor keeps an interpretation pick for a condition whose id is "__proto__" (#19)', () => {
+  const { context } = environment({});
+  const t = core.emptyTable(), entry = (id: string, v: string) => ({ id, label: v, kind: 'values' as const, values: [v] });
+  t.conditions = [{ id: '__proto__', name: '特別', type: 'enum', partitions: [entry('p1', 'あ'), entry('p2', 'い')] }];
+  t.outputs = [{ id: 'o', name: '結果', kind: 'result', type: 'string' }];
+  t.rules = [['r1', 'p1', 'A'], ['r2', 'p2', 'B']].map(([id, p, value]) => ({ id, anyOf: [{ selections: [{ conditionId: '__proto__', partitionIds: [p] }] }], directives: [{ outputId: 'o', state: 'set' as const, value }] }));
+  // what the select's onchange does, on the object the editor starts with and on the one "指定を解除" makes
+  for (const start of ['checkPicks', 'noPicks()']) {
+    const picks = vm.runInContext(`(() => { const o = ${start}; o['__proto__'] = 'p2'; return o; })()`, context);
+    assert.ok(Object.hasOwn(picks, '__proto__')); assert.equal(picks['__proto__'], 'p2'); assert.deepEqual(Object.keys(picks), ['__proto__']);
+    const found = core.inspect(t, picks); assert.equal(found.exact, true); assert.deepEqual(found.rules.map(r => r.ruleId), ['r2']);
+  }
+  // an unset pick reads as "指定なし", not as an inherited object
+  assert.equal(vm.runInContext(`noPicks()['__proto__'] ?? ''`, context), '');
+});
