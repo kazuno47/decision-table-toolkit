@@ -1,5 +1,6 @@
 // Decision Table Toolkit - engine. Types of the single-file ES module in releases/decision-table-engine-v*.js.
 // Checked against the sources by src/engine-types-check.ts.
+// Copyright (c) 2026 kazuno47. Released under the MIT License (see LICENSE in the repository).
 export type DataType = 'boolean' | 'enum' | 'number' | 'string' | 'date';
 /** A value in the table. Numbers and dates are decimal / YYYY-MM-DD strings. */
 export type Scalar = boolean | string;

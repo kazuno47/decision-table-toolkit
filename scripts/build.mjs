@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 const offline = process.argv.includes('--offline-compiler');
 let js, engine;
 // The engine: the interpretation of a table as one dependency-free ES module for other software (TASK-014).
-const banner = `// Decision Table Toolkit - engine v${JSON.parse(await readFile('package.json', 'utf8')).version}\n// https://github.com/kazuno47/decision-table-toolkit  (types: decision-table-engine.d.ts)\n`;
+const banner = `// Decision Table Toolkit - engine v${JSON.parse(await readFile('package.json', 'utf8')).version}\n// https://github.com/kazuno47/decision-table-toolkit  (types: decision-table-engine.d.ts)\n// Copyright (c) 2026 kazuno47. Released under the MIT License (see LICENSE in the repository).\n`;
 if (offline) {
   // Explicit verification fallback when network restrictions prevent installing esbuild.
   const ts = (await import('typescript')).default;
