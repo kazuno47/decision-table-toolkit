@@ -13,7 +13,7 @@
 
 どちらの場合も、作成した表や読み込んだJSONはブラウザの中だけで扱い、どこにも送信しません。HTMLは外部への通信を禁止する設定（Content-Security-Policy の `connect-src 'none'`）を含み、外部のスクリプトや画像も読み込みません。Web版は、このリポジトリの `releases/` にあるHTMLをそのまま配信しています（配信のためのビルドは行いません）。
 
-[ビルド済みHTML（v0.3.2）](releases/decision-table-toolkit-v0.3.2.html)をダウンロードし、Chromeで開いてください。自分でビルドした場合は `dist/decision-table-toolkit.html` を使用します。画面の「サンプルを開く」から編集・検証・簡単化・JSON保存を試せます。現在は初期開発版で、対応対象はPCのChromeのみです。
+[ビルド済みHTML（v0.4.0）](releases/decision-table-toolkit-v0.4.0.html)をダウンロードし、Chromeで開いてください。自分でビルドした場合は `dist/decision-table-toolkit.html` を使用します。画面の「サンプルを開く」から編集・検証・簡単化・JSON保存を試せます。現在は初期開発版で、対応対象はPCのChromeのみです。
 
 以前の[v0.3.0](releases/decision-table-toolkit-v0.3.0.html)、[v0.2.4](releases/decision-table-toolkit-v0.2.4.html)、[v0.2.3](releases/decision-table-toolkit-v0.2.3.html)、[v0.2.2](releases/decision-table-toolkit-v0.2.2.html)、[v0.2.1](releases/decision-table-toolkit-v0.2.1.html)、[v0.2.0](releases/decision-table-toolkit-v0.2.0.html)と初版の[v0.1.0](releases/decision-table-toolkit-v0.1.0.html)も残しています。版によって表の解釈が異なります（「版による違い」を参照）。v0.1.0はスキーマ1.1のJSONを読み込めません。
 
@@ -46,7 +46,7 @@ JIS X 0125 は単適合決定表（条件の組合せのどの一つも、ただ
 | v0.2.0 | 規則の動作指定全体が同じでなければ不一致とする |
 | v0.2.1 | 動作ごとに合わせる。制限指定はどれかが「X」なら実行、拡張指定は値が異なれば不一致 |
 
-v0.2.2では、規則の記述を「関係する条件だけを書く」表示に改め、決定表（単適合）を独立した1つの表にして、規則番号から「決定表の解釈」へ値を反映できるようにしました。v0.2.3では、規則の記述を表ではなくリストにしました。規則は「条件 → 動作」の形で1行ずつ並び、指定した条件と動作だけを表示します。v0.2.4では、1つの表に書き切れない大きな決定表を、動作ごとの複数の決定表に分離して表示するようにしました。表の解釈はv0.2.1と同じです。 v0.3.0では、表の解釈は変えずに、他のソフトウェアから使う判定エンジンを追加しました。v0.3.1では、条件や動作の定義を編集したときに、変更していない値・規則・動作指定が失われる不具合を修正しました（複数の候補を1つの値にまとめた条件、Enumの候補を追加・並べ替えした動作）。あわせて、分離した決定表で、条件によらず指定された動作の値と不一致を表示するようにし、繰り返し結合が上限で止まった場合にその旨を表示するようにしました。v0.3.2では、IDが「__proto__」の条件に指定した値が、判定エンジンと「決定表の解釈」で無視される不具合を修正しました。あわせて、判定エンジンのファイル冒頭にライセンス表記を入れました。表の解釈は変わりません。
+v0.2.2では、規則の記述を「関係する条件だけを書く」表示に改め、決定表（単適合）を独立した1つの表にして、規則番号から「決定表の解釈」へ値を反映できるようにしました。v0.2.3では、規則の記述を表ではなくリストにしました。規則は「条件 → 動作」の形で1行ずつ並び、指定した条件と動作だけを表示します。v0.2.4では、1つの表に書き切れない大きな決定表を、動作ごとの複数の決定表に分離して表示するようにしました。表の解釈はv0.2.1と同じです。 v0.3.0では、表の解釈は変えずに、他のソフトウェアから使う判定エンジンを追加しました。v0.3.1では、条件や動作の定義を編集したときに、変更していない値・規則・動作指定が失われる不具合を修正しました（複数の候補を1つの値にまとめた条件、Enumの候補を追加・並べ替えした動作）。あわせて、分離した決定表で、条件によらず指定された動作の値と不一致を表示するようにし、繰り返し結合が上限で止まった場合にその旨を表示するようにしました。v0.3.2では、IDが「__proto__」の条件に指定した値が、判定エンジンと「決定表の解釈」で無視される不具合を修正しました。あわせて、判定エンジンのファイル冒頭にライセンス表記を入れました。表の解釈は変わりません。v0.4.0では、判定エンジンに、検証・決定表（単適合）・簡単化と、決定表を編集する関数を追加しました。画面の見た目と使い方は変わりません。
 
 v0.2.1では画面の用語を規格に合わせました。以前の版との対応は次のとおりです。
 
@@ -84,15 +84,15 @@ APIや権限が使えない環境では明示読込・ダウンロード方式�
 
 ## 他のソフトウェアから使う（判定エンジン）
 
-このツールで作った決定表のJSONを、別のソフトウェアから読み込んで解釈するための部品です。画面の「決定表の解釈」と同じ処理を、依存のない1つのESモジュールにまとめています。ブラウザでもNode.jsでも動きます。外部への通信はせず、動作の実行もしません。返すのは「どの動作が実行されるか」だけです。
+決定表のJSONを、別のソフトウェアから読み込んで解釈・検証・編集するための部品です。画面の「決定表の解釈」「検証」「決定表（単適合）」「簡単化」と同じ処理と、決定表を編集する関数を、依存のない1つのESモジュールにまとめています。ブラウザでもNode.jsでも動きます。外部への通信はせず、動作の実行もしません。返すのは決定表と、その解釈・検証の結果だけです。
 
-- [decision-table-engine-v0.3.2.js](releases/decision-table-engine-v0.3.2.js)（本体）
-- [decision-table-engine-v0.3.2.d.ts](releases/decision-table-engine-v0.3.2.d.ts)（TypeScriptの型定義）
+- [decision-table-engine-v0.4.0.js](releases/decision-table-engine-v0.4.0.js)（本体）
+- [decision-table-engine-v0.4.0.d.ts](releases/decision-table-engine-v0.4.0.d.ts)（TypeScriptの型定義）
 
 2つのファイルを自分のプロジェクトにコピーして使います。版ごとにファイル名が変わるので、取り込んだ版が勝手に変わることはありません。
 
 ```js
-import { load, conditions, classify, evaluate } from './decision-table-engine-v0.3.2.js';
+import { load, conditions, classify, evaluate } from './decision-table-engine-v0.4.0.js';
 
 const table = load(jsonText);            // 読み込みと検証（画面と同じ検証。不正なら例外）
 conditions(table);                       // 入力画面を作るための条件と値の一覧
@@ -127,6 +127,51 @@ result.actions.map(a => [a.name, a.executed, a.value]);
 
 表にない名前のキーは無視し、`ignored` で返します。存在しない値や、同じ名前の条件が複数ある場合の名前指定は例外にします。条件の組合せの数が非常に多い表で条件を一部しか与えない場合、計算の打ち切りにより、決まっている動作が `open` と返ることがあります（誤って `determined` を返すことはありません）。
 
+### 検証・決定表・簡単化（v0.4.0から）
+
+```js
+import { check, decisionTables, simplify } from './decision-table-engine-v0.4.0.js';
+
+const c = check(table);
+c.complete;              // false: 満足される規則のない組合せがある。null: 判定できていない
+c.uncovered.regions;     // その組合せ（条件のIDと値のID）。大きいものから
+c.consistent;            // false: 同じ動作に異なる値を指定する規則が重なっている
+c.conflicts;             // 規則の組と、重なる組合せ、一致しない動作
+c.messages;              // 画面の「検証」と同じ文面
+
+decisionTables(table);   // 単適合の決定表。大きい表は、関係しない動作ごとに分離して返す
+simplify(table).table;   // 動作を変えずに規則を結合した表
+```
+
+計算の上限を超えて判定できないときは `null` を返し、「問題なし」とは返しません。組合せの数は `bigint` なので、JSONにするときは文字列などに直してください。規則が1,000件を超える表の `simplify` は、数分以上かかることがあります。
+
+### 決定表の編集（v0.4.0から）
+
+```js
+import { newTable, addCondition, boundaryPartitions, addAction, addRule, setRuleEntries, setRuleAction } from './decision-table-engine-v0.4.0.js';
+
+let table = newTable('承認');
+const amount = addCondition(table, { name: '金額', type: 'number', partitions: boundaryPartitions('number', ['100', '300']) });
+const approve = addAction(amount.table, { name: '部長が承認する', kind: 'action' });
+const rule = addRule(approve.table);
+const over = rule.table.conditions[0].partitions[2].id;                  // 300以上
+table = setRuleEntries(rule.table, rule.id, amount.id, [over]);
+table = setRuleAction(table, rule.id, approve.id, true);
+```
+
+| 対象 | 関数 |
+|------|------|
+| 決定表 | `newTable` `renameTable` |
+| 条件 | `addCondition` `changeCondition` `removeCondition` `moveCondition` |
+| 条件の値 | `addValue` `renameValue` `removeValue`、値の組を作る `valuePartitions` `boundaryPartitions`、境界を読む `boundariesOf` |
+| 動作 | `addAction` `changeAction` `removeAction` `moveAction` |
+| 規則 | `addRule` `copyRule` `removeRule` `moveRule` `splitRule`（「または」の規則を分ける） `addClause` `removeClause` |
+| 規則の指定 | `ruleEntries` `setRuleEntries` `setRuleAction` |
+
+どの関数も渡した表を変えず、新しい表を返します。返す表は必ず検証を通ったもので、正しくない変更は例外になり、何も変わりません。条件や動作の変更で指定が失われる規則の件数も返すので、反映する前に確認を出せます。引数と戻り値は型定義に書いてあります。
+
+### 扱わないもの
+
 複数の決定表の関係（順番や選択）や、入力の保存・引き継ぎは扱いません。それらは利用する側で持ってください。公開する関数の形は版によって変わることがあります。
 
 ## 開発・検証
@@ -154,7 +199,7 @@ npm run build:offline
 
 これはTypeScriptパッケージ自体が利用可能な環境で動く検証用ビルドです。依存取得を不要にするコマンドではありません。生成されたHTMLの起動、サンプルの簡単化、JSON保存・再読込、外部変更と競合通知をChromeの `file://` で確認しました。これらのファイル操作は検証用ビルドでの確認であり、esbuild版では未確認です。
 
-型検査と79テストは成功しています。対象を絞る場合は `node --test tests/core.test.ts`、`node --test tests/files.test.ts`、`node --test tests/app.test.ts`、`node --test tests/rules.test.ts` を利用します。`npm test` には単一HTMLの構文・資産同梱検査も含まれます。
+型検査と108テストは成功しています。対象を絞る場合は `node --test tests/core.test.ts`、`node --test tests/edit-api.test.ts`、`node --test tests/files.test.ts`、`node --test tests/app.test.ts`、`node --test tests/rules.test.ts` を利用します。`npm test` には単一HTMLの構文・資産同梱検査も含まれます。
 
 公開版にはアプリ・テスト・サンプル・交換形式・ビルド済みHTMLを含みます。開発用の内部資料は含みません。v0.2.0以降のHTMLは通常ビルド（esbuild）で生成しています。v0.1.0は検証用ビルドで生成したものです。v0.2.0以降は起動と画面操作をlocalhost経由で確認しており、`file://` で開いてのファイル保存・再読込・外部変更の確認はまだ行っていません。
 

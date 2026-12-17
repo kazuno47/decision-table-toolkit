@@ -18,7 +18,7 @@ test('single HTML packaging preserves dollar sequences and produces parseable, s
 test('the built engine is a self-contained ES module that interprets a table', async () => {
   execFileSync(process.execPath, ['scripts/build.mjs', '--offline-compiler'], { cwd: new URL('..', import.meta.url), stdio: 'pipe' });
   const source = readFileSync(new URL('../dist/decision-table-engine.js', import.meta.url), 'utf8'), pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(/^\s*import\s/m.test(source), false); assert.equal(/\brequire\(['"](?!\.\/(schema|core|engine)\.ts)/.test(source), false);
+  assert.equal(/^\s*import\s/m.test(source), false); assert.equal(/\brequire\(['"](?!\.\/(schema|core|edit|engine)\.ts)/.test(source), false);
   assert.equal(source.includes('document.'), false); assert.ok(source.startsWith(`// Decision Table Toolkit - engine v${pkg.version}`));
   const engine = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
   assert.equal(engine.version, pkg.version); assert.ok(readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8').includes(`rail-version">v${pkg.version}<`));
@@ -27,5 +27,8 @@ test('the built engine is a self-contained ES module that interprets a table', a
   assert.deepEqual(engine.classify(t, { 金額: 100 }), { c: 'high' });
   assert.equal(engine.evaluate(t, engine.classify(t, { 金額: '99.99' })).actions[0].executed, false);
   assert.equal(engine.evaluate(t, { c: 'high' }).actions[0].executed, true);
+  // TASK-015 / REQ-020: the checks and the edit functions work in the built file as well.
+  assert.equal(engine.check(t).complete, false); assert.equal(engine.decisionTables(t).combined, true); assert.equal(engine.simplify(t).finished, true);
+  const more = engine.addCondition(t, { name: '区分', type: 'enum', partitions: engine.valuePartitions(['A', 'B']) }); assert.equal(engine.addValue(more.table, more.id, 'C').table.conditions[1].partitions.length, 3);
   assert.equal(readFileSync(new URL('../dist/decision-table-engine.d.ts', import.meta.url), 'utf8'), readFileSync(new URL('../types/decision-table-engine.d.ts', import.meta.url), 'utf8'));
 });
