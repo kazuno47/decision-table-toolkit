@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import * as core from '../src/core.ts';
+import * as edit from '../src/edit.ts';
 import * as files from '../src/files.ts';
 import * as schema from '../src/schema.ts';
 class Element {
@@ -16,7 +17,7 @@ function environment(pickers: object) {
     console, window: { ...pickers, addEventListener() {} },
     document: { getElementById(id: string) { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); }, createElement() { return new Element(); }, addEventListener() {}, querySelectorAll() { return [main]; }, hidden: false },
     confirm: () => true, setInterval() {}, setTimeout, structuredClone, Blob, URL, TextEncoder, crypto,
-    require(id: string) { return ({ './core.ts': core, './files.ts': files, './schema.ts': schema } as any)[id]; }, exports: {}
+    require(id: string) { return ({ './core.ts': core, './edit.ts': edit, './files.ts': files, './schema.ts': schema } as any)[id]; }, exports: {}
   });
   const source = ts.transpileModule(readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
   vm.runInContext(source, context); return { context, main };

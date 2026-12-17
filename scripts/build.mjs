@@ -8,7 +8,7 @@ const banner = `// Decision Table Toolkit - engine v${JSON.parse(await readFile(
 if (offline) {
   // Explicit verification fallback when network restrictions prevent installing esbuild.
   const ts = (await import('typescript')).default;
-  const names = ['schema', 'core', 'files', 'app'];
+  const names = ['schema', 'core', 'edit', 'files', 'app'];
   const pack = names => Promise.all(names.map(async name => {
     const source = await readFile(`src/${name}.ts`, 'utf8');
     const output = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } });
@@ -16,8 +16,8 @@ if (offline) {
   }));
   const loader = (modules, entry) => `(function(){'use strict';const modules={${modules.join(',\n')}};const cache={};function require(id){if(cache[id])return cache[id].exports;if(!Object.hasOwn(modules,id))throw Error('Unknown internal module');const m={exports:{}};cache[id]=m;modules[id](require,m,m.exports);return m.exports;}return require('./${entry}.ts');})()`;
   js = `${loader(await pack(names), 'app')};`;
-  const exported = [...(await readFile('src/engine.ts', 'utf8')).matchAll(/^export (?:function|const) (\w+)/gm)].map(m => m[1]);
-  engine = `const __engine = ${loader(await pack(['schema', 'core', 'engine']), 'engine')};\nexport const { ${exported.join(', ')} } = __engine;\n`;
+  const exported = [...(await readFile('types/decision-table-engine.d.ts', 'utf8')).matchAll(/^export declare (?:function|const) (\w+)/gm)].map(m => m[1]);
+  engine = `const __engine = ${loader(await pack(['schema', 'core', 'edit', 'engine']), 'engine')};\nexport const { ${exported.join(', ')} } = __engine;\n`;
 } else {
   let esbuild;
   try { esbuild = await import('esbuild'); } catch { throw new Error('esbuild未取得です。npm install後に再実行するか、明示的な検証用 npm run build:offline を使用してください'); }

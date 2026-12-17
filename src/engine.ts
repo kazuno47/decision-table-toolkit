@@ -1,9 +1,11 @@
 // TASK-014 (INS-013) / REQ-019 / API-008: the public entry for other software. It reads a decision table (the JSON this
 // toolkit saves) and interprets it exactly as the editor's "interpretation" section does, using the same core functions.
 // It knows nothing about any particular consumer: only conditions, actions and rules. It executes nothing.
-import { assertValid, clone, decode, inspect, partitionOf, type Condition, type Scalar, type Table } from './core.ts';
+import { assertValid, clone, compressAll, contradictions, count, coverage, decisionTables as deriveTables, decode, diagnose, inspect, partitionOf, type Chunk, type Condition, type Scalar, type Table } from './core.ts';
 export type { Table, Scalar } from './core.ts';
-export const version: string = '0.3.2';
+// TASK-015 (INS-014) / REQ-020 / API-009: editing a table.
+export * from './edit.ts';
+export const version: string = '0.4.0';
 export type ConditionInfo = { id: string; name: string; type: Condition['type']; values: { id: string; label: string }[] };
 export type ActionInfo = { id: string; name: string; kind: 'action' | 'result' };
 // determined: the same for every input the given values leave open. none: no rule specifies the action there ("-").
@@ -65,4 +67,41 @@ export function evaluate(table: Table, picks: Record<string, string | undefined>
   });
   return { decided: results.every(r => r.status === 'determined' || r.status === 'none'), complete: table.conditions.every(c => Object.hasOwn(chosen, c.id)), conflict: results.some(r => r.status === 'conflict'),
     actions: results, needed: found2.relevant, rules: found2.rules.map(r => ({ id: r.ruleId, number: r.index + 1, always: r.always })), ignored };
+}
+
+// ---------------------------------------------------------------------------------------------
+// TASK-015 (INS-014) / REQ-020 / API-008: the checks, the single-hit decision table and the simplification of the editor.
+// A region is a set of inputs: for each condition named, one of the listed entries; a condition not named, any value.
+export type Region = { when: { conditionId: string; partitionIds: string[] }[]; count: bigint };
+export type Check = {
+  complete: boolean | null; uncovered: { count: bigint | null; regions: Region[]; regionCount: number };
+  consistent: boolean | null; conflicts: { rules: [string, string]; numbers: [number, number]; actions: string[]; where: Region }[]; conflictCount: number;
+  messages: { level: 'error' | 'warning' | 'info'; target: string; message: string }[];
+};
+const region = (c: Chunk): Region => ({ when: clone(c.selections), count: c.size });
+export function check(table: Table, limit = 20): Check {
+  assertValid(table);
+  // Without conditions there is no input to check. Work that exceeds the budget is "not determined" (null), never "fine".
+  const cov = count(table) > 0n ? coverage(table) : null, clash = contradictions(table, limit), known = cov !== null && cov.complete;
+  return {
+    complete: known ? cov.uncovered === 0n : null,
+    uncovered: { count: known ? cov.uncovered : null, regions: known ? cov.chunks.slice(0, limit).map(region) : [], regionCount: known ? cov.chunks.length : 0 },
+    consistent: clash.pairs ? false : clash.complete ? true : null,
+    conflicts: clash.examples.map(e => ({ rules: [table.rules[e.rules[0]].id, table.rules[e.rules[1]].id], numbers: [e.rules[0] + 1, e.rules[1] + 1], actions: e.outputs.map(o => table.outputs[o].id), where: region(e.chunk) })), conflictCount: clash.pairs,
+    messages: diagnose(table),
+  };
+}
+export type DecisionColumn = { when: Region['when']; count: bigint; satisfied: boolean; actions: { id: string; values: Scalar[] }[] };
+export type DecisionTable = { conditions: string[]; actions: string[]; columns: DecisionColumn[] | null; columnCount: number | null };
+export function decisionTables(table: Table, maxColumns = 200): { combined: boolean; tables: DecisionTable[] } {
+  assertValid(table);
+  const { combined, parts } = deriveTables(table, maxColumns);
+  return { combined, tables: parts.map(p => ({
+    conditions: p.table.conditions.map(c => c.id), actions: p.table.outputs.map(o => o.id), columnCount: p.found ? p.columns : null,
+    columns: p.found && p.found.flatMap(x => x.chunks.map(c => ({ when: clone(c.selections), count: c.size, satisfied: x.satisfied, actions: p.table.outputs.map((o, i) => ({ id: o.id, values: [...x.outputs[i].values] })) }))),
+  })) };
+}
+export function simplify(table: Table, maxSteps = 500): { table: Table; steps: number; finished: boolean } {
+  assertValid(table);
+  const all = compressAll(table, maxSteps); return { table: clone(all.table), steps: all.steps, finished: all.complete };
 }
