@@ -774,7 +774,12 @@ function valuePartitions(values) {
 function boundaryPartitions(type, boundaries) {
   const compare = (a, b) => type === "number" ? compareDecimal(a, b) : day(a) - day(b), cuts = [];
   for (const b of boundaries.map((b2) => b2.trim()).filter(Boolean)) {
-    if (type === "number" ? !/^-?\d+(\.\d+)?$/.test(b) : !/^\d{4}-\d{2}-\d{2}$/.test(b)) throw new Error(`\u5883\u754C\u300C${b}\u300D\u304C${type === "number" ? "\u6570\u5024" : "\u65E5\u4ED8\uFF08YYYY-MM-DD\uFF09"}\u3067\u306F\u3042\u308A\u307E\u305B\u3093`);
+    try {
+      if (type === "number") compareDecimal(b, b);
+      else day(b);
+    } catch {
+      throw new Error(`\u5883\u754C\u300C${b}\u300D\u304C${type === "number" ? "\u6570\u5024" : "\u65E5\u4ED8\uFF08YYYY-MM-DD\uFF09"}\u3067\u306F\u3042\u308A\u307E\u305B\u3093`);
+    }
     if (!cuts.some((c) => compare(c, b) === 0)) cuts.push(b);
   }
   if (!cuts.length) throw new Error("\u5883\u754C\u30921\u3064\u4EE5\u4E0A\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044");
