@@ -95,7 +95,21 @@ test('boundaries: order, duplicates, decimals and dates; they read back, other r
   assert.deepEqual(c.partitions.map(p => p.label), ['9.5未満', '9.5以上100未満', '100以上', '未定']); assert.deepEqual(e.boundariesOf(c), ['9.5', '100']);
   assert.deepEqual([9.4, 9.5, 99, 100].map(v => c.partitions.findIndex(p => p.id === e.classify(t, { 金額: v })[c.id])), [0, 1, 1, 2]);
   assert.deepEqual(e.boundaryPartitions('date', ['2026-10-01', '2026-04-01']).map(p => p.label), ['2026-04-01より前', '2026-04-01以降2026-10-01より前', '2026-10-01以降']);
-  for (const bad of [['abc'], ['1e3'], []]) assert.throws(() => e.boundaryPartitions('number', bad)); for (const bad of ['2026/04/01', '2026-02-30']) assert.throws(() => e.boundaryPartitions('date', [bad, '2026-01-01']));
+  for (const bad of ['abc', '1e3', '01', '00.5', '1'.repeat(129)]) {
+    const expected = { name: 'Error', message: `境界「${bad}」が数値ではありません` };
+    assert.throws(() => e.boundaryPartitions('number', [bad]), expected);
+    assert.throws(() => e.boundaryPartitions('number', [bad, '5']), expected);
+    assert.throws(() => e.boundaryPartitions('number', ['5', bad]), expected);
+  }
+  assert.throws(() => e.boundaryPartitions('number', []), { name: 'Error', message: '境界を1つ以上入力してください' });
+  for (const bad of ['2026/04/01', '2026-02-30', '2026-13-01', '0000-01-01', '2026-02-29']) {
+    const expected = { name: 'Error', message: `境界「${bad}」が日付（YYYY-MM-DD）ではありません` };
+    assert.throws(() => e.boundaryPartitions('date', [bad]), expected);
+    assert.throws(() => e.boundaryPartitions('date', [bad, '2026-01-01']), expected);
+    assert.throws(() => e.boundaryPartitions('date', ['2026-01-01', bad]), expected);
+  }
+  assert.deepEqual(e.boundaryPartitions('date', ['2028-02-29']).map(p => p.label), ['2028-02-29より前', '2028-02-29以降']);
+  assert.deepEqual(e.boundaryPartitions('number', ['0.5']).map(p => p.label), ['0.5未満', '0.5以上']);
   const other = clone(c); if (other.partitions[0].kind === 'range') other.partitions[0].range.upperInclusive = true; assert.equal(e.boundariesOf(other), null);
   assert.equal(e.boundariesOf({ ...c, type: 'enum', partitions: [{ id: 'p', label: 'a', kind: 'values', values: ['a'] }] }), null);
 });

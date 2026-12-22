@@ -28,7 +28,7 @@ export function valuePartitions(values: Scalar[]): NewPartition[] { return value
 export function boundaryPartitions(type: 'number' | 'date', boundaries: string[]): NewPartition[] {
   const compare = (a: string, b: string) => type === 'number' ? compareDecimal(a, b) : day(a) - day(b), cuts: string[] = [];
   for (const b of boundaries.map(b => b.trim()).filter(Boolean)) {
-    if (type === 'number' ? !/^-?\d+(\.\d+)?$/.test(b) : !/^\d{4}-\d{2}-\d{2}$/.test(b)) throw new Error(`境界「${b}」が${type === 'number' ? '数値' : '日付（YYYY-MM-DD）'}ではありません`);
+    try { if (type === 'number') compareDecimal(b, b); else day(b); } catch { throw new Error(`境界「${b}」が${type === 'number' ? '数値' : '日付（YYYY-MM-DD）'}ではありません`); }
     if (!cuts.some(c => compare(c, b) === 0)) cuts.push(b);
   }
   if (!cuts.length) throw new Error('境界を1つ以上入力してください');
