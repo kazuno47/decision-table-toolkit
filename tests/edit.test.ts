@@ -1,7 +1,9 @@
 // DEF-009 (issue #11), DEF-012 (issue #14) / REQ-013: editing a definition keeps everything the edit does not change.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { emptyTable, assertValid, migrateRules, choiceLines, parseChoiceLines, retainPartitions, carryDirective, type Condition, type Output, type Partition, type Table } from '../src/core.ts';
+import { addCondition, boundaryPartitions, changeCondition, newTable, renameValue, valuePartitions, type NewPartition } from '../src/edit.ts';
 
 const grouped = (): Table => {
   const t = emptyTable();
@@ -58,4 +60,30 @@ test('issue #14: changing an action keeps every action entry that is still valid
   assert.deepEqual(carry({ ...action, name: '内部監査' }, true, action), set(true)); assert.deepEqual(carry({ id: 'o', name: '監査', kind: 'result', type: 'boolean' }, true, action), unset);
   const number: Output = { id: 'o', name: '金額', kind: 'result', type: 'number' }; assert.deepEqual(carry({ ...number, name: '上限' }, '12.50', number), set('12.50'));
   assert.deepEqual(carryDirective(before, before, unset), unset); assert.deepEqual(carryDirective(before, before, undefined), unset); assert.deepEqual(carryDirective(undefined, before, set('課長')), unset); // a new action starts empty
+});
+test('changeCondition: a range takes the new label, other entries keep theirs (and the doc says so)', () => {
+  const groupedEnum: NewPartition = { label: '主要', kind: 'values', values: ['A', 'B'] };
+  let t = addCondition(newTable(), { name: '金額', type: 'number', partitions: boundaryPartitions('number', ['50', '100']) }).table;
+  const amountId = t.conditions[0].id, midId = t.conditions[0].partitions[1].id;
+  t = renameValue(t, amountId, midId, '中額');
+  t = changeCondition(t, amountId, { partitions: boundaryPartitions('number', ['50', '100']) }).table;
+  assert.equal(t.conditions[0].partitions[1].id, midId);
+  assert.equal(t.conditions[0].partitions[1].label, '50以上100未満');
+
+  const added = addCondition(t, { name: '区分', type: 'enum', partitions: [groupedEnum, ...valuePartitions(['C'])] });
+  t = added.table;
+  const kindId = added.id, groupId = t.conditions[1].partitions[0].id;
+  t = renameValue(t, kindId, groupId, '主要案件');
+  t = changeCondition(t, kindId, { partitions: [{ label: 'A・B', kind: 'values', values: ['A', 'B'] }, ...valuePartitions(['C'])] }).table;
+  assert.equal(t.conditions[1].partitions[0].id, groupId);
+  assert.equal(t.conditions[1].partitions[0].label, '主要案件');
+
+  const source = readFileSync(new URL('../src/edit.ts', import.meta.url), 'utf8');
+  const idx = source.indexOf('export function changeCondition');
+  assert.ok(idx > 0);
+  const before = source.slice(0, idx), start = before.lastIndexOf('/**');
+  assert.ok(start >= 0);
+  const doc = before.slice(start);
+  assert.ok(doc.includes('range'));
+  assert.equal(/\(id,[\s\S]*label\)/.test(doc), false);
 });

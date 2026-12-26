@@ -131,7 +131,7 @@ function conditionDialog(original?: Condition) {
     else if (type.value === 'enum' || type.value === 'string') partitions = parseChoiceLines(choices.value).map(x => ({ id: uid('p'), label: x.label, kind: 'values', values: x.values }));
     else partitions = rangeRows.map(r => ({ id: uid('p'), label: r.label.value || `${r.li.checked ? '[' : '('}${r.low.value || '−∞'}, ${r.high.value || '∞'}${r.hi.checked ? ']' : ')'}`, kind: 'range', range: { lower: r.low.value || null, upper: r.high.value || null, lowerInclusive: r.li.checked, upperInclusive: r.hi.checked } }));
     if (missing.checked) partitions.push({ id: uid('p'), label: '未定義', kind: 'missing' });
-    // DEF-009: unchanged entries keep their id and label, so rules that refer to them are kept.
+    // DEF-009: unchanged entries keep their id (and, except ranges, their label), so rules that refer to them are kept.
     if (original) partitions = retainPartitions(original, partitions);
     const c: Condition = { id: original?.id ?? uid('c'), name: name.value, type: type.value as DataType, partitions }, next = clone(table);
     if (original) next.conditions[next.conditions.findIndex(c => c.id === original.id)] = c; else next.conditions.push(c);
