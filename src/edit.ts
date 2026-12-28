@@ -54,9 +54,10 @@ export function addCondition(t: Table, spec: { name: string; type: DataType; par
   return { table: finish(next), id };
 }
 /**
- * Changes the name, type or entries of a condition. An entry with the same content as before stays the same entry (id,
- * label), and rules go on referring to it. A combination of a rule that named only entries that are gone can no longer
- * hold: by default it is removed, and the rule with it when no combination is left (removedRules). With
+ * Changes the name, type or entries of a condition. An entry with the same content as before keeps its id, and rules
+ * go on referring to it. It also keeps its label, except a range (kind 'range'): a range takes the label given in the
+ * change, since the editor lets the user rename it. A combination of a rule that named only entries that are gone can
+ * no longer hold: by default it is removed, and the rule with it when no combination is left (removedRules). With
  * orphans: 'unspecify' it stops naming this condition instead, so it then holds for any value of it (unspecifiedRules).
  * narrowedRules: rules that lost some of the entries they named, but not all.
  */
